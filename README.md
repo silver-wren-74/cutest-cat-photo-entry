@@ -25,7 +25,13 @@ JPEG of 182,706 bytes.
 node main.ts
 # input: cat.jpg (182706 bytes, 1024x1024)
 # wrote: /output/entry.png (182706 bytes, 1024x1024)
+# gate: OK — whole JPEG, 1024x1024, 182706 bytes <= 1048576
 ```
+
+Before writing, the program validates its own output against the gate
+(dimensions exactly 1024×1024, at most 1 MiB, whole JPEG with SOI/EOI
+markers) and exits non-zero if any check fails, so a bad output can never
+pass silently.
 
 ## Files
 

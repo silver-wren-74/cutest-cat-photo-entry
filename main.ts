@@ -37,8 +37,23 @@ function jpegDimensions(buf: Buffer): { width: number; height: number } {
 
 const { width, height } = jpegDimensions(bytes);
 
+if (width !== 1024 || height !== 1024) {
+  throw new Error(`gate: expected 1024x1024, got ${width}x${height}`);
+}
+if (bytes.length > 1048576) {
+  throw new Error(`gate: ${bytes.length} bytes exceeds the 1 MiB cap`);
+}
+if (bytes[0] !== 0xff || bytes[1] !== 0xd8 || bytes[bytes.length - 2] !== 0xff || bytes[bytes.length - 1] !== 0xd9) {
+  throw new Error("gate: not a whole JPEG (missing SOI/EOI markers)");
+}
+
 if (!existsSync(outDir)) mkdirSync(outDir, { recursive: true });
 writeFileSync(outPath, bytes);
 
+// Re-read what was written and confirm it is the same whole JPEG.
+const written = readFileSync(outPath);
+if (!written.equals(bytes)) throw new Error("gate: written output differs from input");
+
 console.log(`input: ${inputPath} (${bytes.length} bytes, ${width}x${height})`);
 console.log(`wrote: ${outPath} (${bytes.length} bytes, ${width}x${height})`);
+console.log(`gate: OK — whole JPEG, 1024x1024, ${bytes.length} bytes <= 1048576`);
